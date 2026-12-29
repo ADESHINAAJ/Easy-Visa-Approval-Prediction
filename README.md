@@ -48,7 +48,7 @@ Built an ensemble classification model using tuned Random Forest that predicts v
 
 ## Production and scale thinking
 
-- **Deployment model**: Real-time REST API deployed to internal OFLC network. Input: applicant profile (education, experience, wage, region). Output: certification probability score + top 3 reasons for approval/denial based on feature importance.
+- **Deployment model**: The model could run as a real-time REST API. Input: applicant profile (education, experience, wage, region). Output: certification probability score + top 3 reasons for approval/denial based on feature importance.
 - **Volume & latency**: OFLC processes ~2100 applications per day (776k/year). Model must score each in <50ms. Random Forest with tuned depth (15) and ~100 trees easily meets this requirement.
 - **Monitoring**: Track prediction drift by comparing actual approval rates (reported monthly) to model predictions. If approval rate shifts >5% from historical trend, retrain on recent data (quarterly retraining window recommended).
 - **Fairness & compliance**: Monitor approval rates by continent and education level to detect demographic bias. Current data shows legitimate variation (Europe 80% vs. Asia 60%) but should validate with legal/compliance teams before production.
@@ -58,8 +58,7 @@ Built an ensemble classification model using tuned Random Forest that predicts v
 
 ## Links
 
-- GitHub: [link to repository if applicable]
-- Notebook: [link to full analysis notebook]
+- Notebook: [Easy_Visa.ipynb](./Easy_Visa.ipynb)
 
 ---
 
