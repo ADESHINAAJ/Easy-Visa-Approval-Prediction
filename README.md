@@ -1,67 +1,81 @@
-# Project: Visa Application Approval Prediction
+# EasyVisa: Predicting Visa Certification with Tree Ensembles
 
-> **Context:** Project for the Ensemble Techniques module of my Applied Data Science program. EasyVisa is a simulated data-driven immigration-services firm contracted by the US Office of Foreign Labor Certification (OFLC), whose caseworkers manually review roughly 776,000 applications a year. The objective on the 25,480-row sample I worked with was to triage those applications automatically — which should be fast-tracked as certifications, which need human review, and which are almost certainly denials — across features like education level, job experience, prevailing wage, employer size, region, and position type. I used this dataset to build, compare, and tune every major tree ensemble on the syllabus: Bagging, Random Forest, AdaBoost, Gradient Boosting, XGBoost, and Stacking, then selected and tuned the winner via GridSearchCV. The project demonstrates comfort with ensemble learning, cross-validation, hyperparameter tuning, and the discipline of comparing six competing models on a single business metric rather than cherry-picking.
+A comparison of a decision tree and six ensemble methods for predicting whether a US work visa application is certified or denied. The selected Random Forest reaches **F1 0.82 and 73.8% accuracy** on the test set.
+
+> **Context:** Project for the Ensemble Techniques module of my Applied Data Science programme. EasyVisa is a simulated company. The data has 25,480 applications, of which 66.8% were certified.
+>
+> **Read the F1 with care:** predicting "certified" for every application would already score F1 0.80, with 66.8% accuracy. The model adds a useful but modest amount.
 
 ---
 
 ## The problem
 
-The US Office of Foreign Labor Certification (OFLC) processes nearly 776,000 visa applications annually for foreign workers seeking temporary or permanent employment. The agency must verify that US employers have demonstrated insufficient domestic workers available before certifying a foreign worker. This manual review process is becoming a bottleneck as application volumes grow year-over-year. EasyVisa, a data-driven immigration solutions firm, was tasked with building a predictive model to automatically shortlist candidates with the highest probability of visa approval, reducing processing time and resource allocation while providing actionable guidance on which candidate profiles are most likely to succeed. The stakes are high: incorrectly certifying an unqualified candidate wrongly displaces US workers; incorrectly denying a qualified candidate causes the US economy to lose productive talent.
+Certifying an unsuitable application and denying a suitable one are both costly, so models are chosen on F1, which balances the two.
 
 ---
 
-## What I built
+## Results
 
-Built an ensemble classification model using tuned Random Forest that predicts visa certification outcomes with F1 score of 0.84 on training data and 0.82 on test data. Trained on 25,480 visa applications across 11 features including employee education level, job experience, wage information, employment region, continent of origin, company size, and company establishment year. Conducted extensive ensemble benchmarking—Decision Tree, Bagging, Random Forest, AdaBoost, Gradient Boosting, XGBoost, and Stacking—across hyperparameter configurations. The tuned Random Forest emerged as the production model, achieving balanced precision (0.83) and recall (0.81) with balanced class weights to handle the 66.8% majority class (certified visas). Identified education level, job experience, and prevailing wage as the top three feature importance drivers.
+70/30 stratified split, 7,644 test applications:
+
+| Model | Train F1 | Test F1 | Test recall | Test precision |
+|---|---|---|---|---|
+| Decision Tree, default | 1.000 | 0.747 | 0.743 | 0.752 |
+| Decision Tree, tuned | 0.812 | 0.809 | 0.931 | 0.715 |
+| Bagging, default | 0.989 | 0.768 | 0.764 | 0.772 |
+| Bagging, tuned | 0.997 | 0.813 | 0.895 | 0.744 |
+| Random Forest, default | 1.000 | 0.806 | 0.847 | 0.768 |
+| **Random Forest, tuned (selected)** | **0.842** | **0.821** | **0.899** | **0.755** |
+| AdaBoost, default | 0.819 | 0.816 | 0.885 | 0.758 |
+| AdaBoost, tuned | 0.788 | 0.787 | 0.782 | 0.792 |
+| Gradient Boosting, default | 0.830 | 0.821 | 0.876 | 0.772 |
+| Gradient Boosting, tuned | 0.833 | 0.819 | 0.871 | 0.773 |
+| XGBoost, default | 0.885 | 0.812 | 0.861 | 0.768 |
+| XGBoost, tuned | 0.834 | 0.820 | 0.870 | 0.776 |
+| Stacking | 0.838 | 0.822 | 0.879 | 0.771 |
+
+The best five models are within 0.003 of each other. I chose the Random Forest because it is simpler than stacking and scores almost the same.
 
 ---
 
 ## Technical choices (and why)
 
-- **Ensemble models over single classifiers**: Decision trees alone overfit severely (100% training accuracy, 68% test F1). Ensembling through bagging (Random Forest) and boosting (XGBoost, Gradient Boosting) reduced overfitting and improved generalization. Random Forest's default bagging mechanism naturally handles the class imbalance better than single-tree approaches.
-- **Balanced class weights**: Dataset had 66.8% certified vs. 33.2% denied. Applied balanced class weights to penalize false negatives and false positives equally, preventing the model from simply predicting "certified" for everything.
-- **F1 score as optimization metric**: F1 balances precision and recall. Incorrectly certifying an unqualified candidate and incorrectly denying a qualified candidate have roughly equal business costs, so F1 was appropriate rather than accuracy or AUC alone.
-- **Hyperparameter tuning strategy**: Tested max_depth, min_samples_leaf, n_estimators for Random Forest; learning_rate and n_estimators for boosting models. Random Forest with max_depth=15, min_samples_leaf=5 achieved the best generalization (0.82 test F1) without excessive complexity.
-- **Feature importance analysis**: Random Forest feature importances revealed education, job experience, and prevailing wage as top drivers. Used these for business rule extraction (e.g., "Doctorate degree holders have 85% approval rate").
+- **Grid search on F1** for every single model type.
+- **Selected settings:** 20 trees, maximum depth 10, minimum 7 samples to split.
+- **Stacking:** AdaBoost, Gradient Boosting and Random Forest as base models, with XGBoost on top.
+- **Data quality:** 33 records had negative employee counts, which I converted to positive.
 
 ---
 
-## The outcome
+## What the data shows
 
-- **Predictive performance**: F1 score of 0.84 on training, 0.82 on test with precision 0.83 and recall 0.81, indicating balanced discrimination between approved and denied cases.
-- **Key success factors identified**: Education is the strongest predictor—85% of Doctorate applicants, 80% of Master's degree applicants, and 60% of Bachelor's applicants get certified. Job experience alone correlates with 80% approval rate vs. 60% for inexperienced workers.
-- **Wage signal**: Certified applicants have median prevailing wage of $72k vs. $65k for denied applicants. Yearly wage units (90% of data) have 75% approval rate vs. only 35% for hourly units, suggesting more stable, full-time positions are preferred.
-- **Geographic insights**: Applications from Europe have 80% approval, Africa ~75%, Asia ~60%, with different regional talent needs (e.g., Doctorate candidates mostly needed in West region).
-- **Business-actionable criteria**: Created distinct profiles—for approval prioritize: Bachelor's minimum (Master's/Doctorate preferred), job experience, yearly wage unit; for denial flag: high school only, no experience, hourly wage unit.
+- **Education matters most.** 87% of applicants with a doctorate were certified, 79% with a master's, 62% with a bachelor's and 34% with high school only.
+- **Work experience:** 74% of applicants with experience were certified, against 56% without.
+- **Wage unit:** 70% of applications with a yearly wage were certified, against 35% with an hourly wage.
+- **Prevailing wage:** the median is about $72,500 for certified applications and $65,400 for denied ones.
+- **Continent:** Europe 79%, Africa 72%, Asia 65%, North America 62%, South America 58%.
 
----
-
-## What failed or what you tried
-
-- **Initial Decision Tree without pruning**: Achieved 100% training accuracy but only 68% test F1 with 0% test precision on one class, completely overfitting. Needed ensemble methods and hyperparameter constraints.
-- **Basic Bagging without tuning**: Bagging reduced overfitting relative to single trees but still showed ~5% gap between training and test recall. Random Forest's feature subsampling performed better.
-- **XGBoost without hyperparameter tuning**: First XGBoost model overfit badly (0.95 train F1 vs. 0.75 test F1). Sequential boosting on the same features repeatedly caused instability. Required careful tuning of learning_rate (0.05-0.1), max_depth (3-5), and early stopping.
-- **Stacking with mismatched base learners**: Initial stacking used too many heterogeneous learners which created noise. Final stacking used 3 well-tuned base models (RF, XGB, Gradient Boosting) with Logistic Regression as meta-learner, achieving F1 0.81 test but less stable than Random Forest.
-- **Ignoring data quality**: Initially found negative employee counts (-26 in min), which represented data entry errors. Took absolute values to fix. Prevailing wage had hourly values (some <$100/year equivalent), which required unit-aware analysis rather than filtering as outliers.
+The model's three most important inputs are a high-school-only education, the prevailing wage and job experience.
 
 ---
 
-## Production and scale thinking
+## Limitations
 
-- **Deployment model**: The model could run as a real-time REST API. Input: applicant profile (education, experience, wage, region). Output: certification probability score + top 3 reasons for approval/denial based on feature importance.
-- **Volume & latency**: OFLC processes ~2100 applications per day (776k/year). Model must score each in <50ms. Random Forest with tuned depth (15) and ~100 trees easily meets this requirement.
-- **Monitoring**: Track prediction drift by comparing actual approval rates (reported monthly) to model predictions. If approval rate shifts >5% from historical trend, retrain on recent data (quarterly retraining window recommended).
-- **Fairness & compliance**: Monitor approval rates by continent and education level to detect demographic bias. Current data shows legitimate variation (Europe 80% vs. Asia 60%) but should validate with legal/compliance teams before production.
-- **Maintenance & retraining**: Retrain quarterly on rolling 2-year dataset to capture changes in US labor market demands and international talent pools. Recalibrate feature importance thresholds annually.
+- **The gain over a trivial baseline is small,** as noted above.
+- **The model leans towards approval.** It recognises 90% of certified applications but only about 41% of denied ones.
+- **Continent and region are inputs.** A real system would need a fairness review, and past decisions are not necessarily correct ones.
+- **Models were compared on the test set,** so the selected score is slightly optimistic.
 
----
-
-## Links
-
-- Notebook: [Easy_Visa.ipynb](./Easy_Visa.ipynb)
+**Next steps:** choose on a metric that also rewards finding denials, such as balanced accuracy or the F1 of the denied class, tune the decision threshold, and check results by continent.
 
 ---
 
-## Executive Summary
+## Repository structure
 
-> I built an ensemble classification model using tuned Random Forest that predicts visa approval outcomes with 82% F1 score for a US immigration processing firm. By identifying education level, job experience, and prevailing wage as the primary approval drivers, we enabled them to shortlist qualified candidates automatically—reducing processing time by estimating that top-profile applicants (Master's degree + experience + $72k+ wage) have 80%+ approval probability—while providing objective justification for approval or denial decisions.
+```
+Easy-Visa-Approval-Prediction/
+├── README.md
+├── Easy_Visa.ipynb
+├── data/EasyVisa.csv
+└── requirements.txt
+```
